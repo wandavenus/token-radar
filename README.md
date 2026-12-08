@@ -1,8 +1,8 @@
 # token-radar
 
-[![make.fun](https://make.fun/badge/bounty/token-radar-01)](https://make.fun/bounty/token-radar-01)
-[![rank](https://make.fun/badge/rank/wandavenus/token-radar)](https://make.fun/bounty/token-radar-01)
-[![reward](https://make.fun/badge/reward/wandavenus/token-radar)](https://make.fun/bounty/token-radar-01)
+[![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![rank](https://make.fun/badge/token-radar-01/wandavenus/token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![reward](https://make.fun/badge/token-radar-01/wandavenus/token-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 
 Token Radar: a dashboard that ranks pre-token protocols by implied value, so a reader can see which token launch to farm next and exactly how to farm it.
 
