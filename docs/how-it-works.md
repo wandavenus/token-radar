@@ -149,3 +149,18 @@ switch, sortable columns, and a detail drawer per protocol showing the
 model's own inputs, the page's recomputation of the row, and the farm
 plan. The three screenshots in `screenshots/` are renders of that page:
 the board, one detail view, and one filtered view.
+
+## What the sandbox showed
+
+Two trial runs are worth knowing before anyone tunes the model:
+
+- Raising the base multiple from 0.25 to 0.30 scales every implied value
+  by the same factor and moves no rank at all: the base is a common
+  factor, so it sets the size of the numbers, never their order. The
+  entry's 0.25 is a judgement about launch pricing, not a ranking lever.
+- The growth-down weight is the liveliest constant. Raising it punishes
+  falling protocols harder and lets steady risers climb past them; the
+  top ten still holds together, but the middle of the board reshuffles.
+  That is why it is set at 0.8 rather than at parity with the 0.5
+  growth-up weight: the asymmetry is the model's whole point about
+  capital leaving, and the sandbox is where its size was checked.
