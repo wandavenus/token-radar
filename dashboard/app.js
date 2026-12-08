@@ -104,22 +104,37 @@
     if (c === 'ethereum') return 'about $5';
     return 'about $2';
   }
+  function weeklyRotation(p, chain) {
+    var c = (p.category || '').toLowerCase();
+    if (c.indexOf('lend') >= 0 || c.indexOf('cdp') >= 0 || c.indexOf('collateral') >= 0) return 'week one supply, week two borrow a little against it, week three repay, week four vote if a proposal is open';
+    if (c.indexOf('dex') >= 0 || c.indexOf('yield') >= 0 || c.indexOf('leveraged farm') >= 0) return 'week one add liquidity, week two swap a small amount through the pool, week three stake the LP receipt, week four vote if a proposal is open';
+    if (c.indexOf('bridge') >= 0) return 'week one bridge in, week two use the bridged funds in the app, week three bridge a small amount back, week four vote if a proposal is open';
+    if (c.indexOf('staking') >= 0 || c.indexOf('restak') >= 0) return 'week one stake, week two claim and restake the rewards, week three delegate to a second validator, week four vote if a proposal is open';
+    if (c.indexOf('perpetual') >= 0 || c.indexOf('derivative') >= 0) return 'week one open a small hedge, week two close half of it, week three open a fresh hedge, week four vote if a proposal is open';
+    return 'week one deposit on ' + chain + ', week two swap a small amount, week three use a second feature of the app, week four vote if a proposal is open';
+  }
   function farmSteps(p) {
     var chain = chainOf(p);
-    var capital = capitalFor(p);
+    var falling = p.change_7d !== null && p.change_7d !== undefined && p.change_7d < 0;
+    var fullCapital = capitalFor(p);
+    var capital = falling ? Math.max(25, Math.round(fullCapital / 2)) : fullCapital;
     var hold = holdDaysFor(p.age_days);
     var gas = gasFor(chain);
     var trend = p.change_7d === null || p.change_7d === undefined ? 'no seven-day trend is reported' : p.change_7d >= 0
       ? 'its TVL rose ' + p.change_7d.toFixed(2) + '% in seven days'
       : 'its TVL fell ' + Math.abs(p.change_7d).toFixed(2) + '% in seven days';
+    var sizeNote = falling
+      ? 'Size at $' + capital + ', half the usual $' + fullCapital + ' for this TVL, because ' + trend + '.'
+      : 'Size at the full $' + capital + ' for this TVL, because ' + trend + '.';
+    var rotation = weeklyRotation(p, chain);
     return [
-      { text: 'Use a fresh wallet that holds only the funds you plan to farm, and keep its seed phrase offline.', cost: gas + ' of gas for the first transaction on ' + chain, time: '5 minutes' },
-      { text: actionFor(p, capital, chain), cost: '$' + capital + ' of capital and ' + gas + ' of gas', time: '15 minutes to set up' },
-      { text: 'Make one qualifying action each week, such as a deposit, a borrow, a swap or a vote, and vary the action so the wallet does not look automated.', cost: gas + ' of gas a week', time: '10 minutes a week' },
-      { text: 'Hold the position for at least ' + hold + ' days so the activity is counted in more than one snapshot.', cost: 'the $' + capital + ' stays in the position', time: hold + ' days' },
-      { text: "Once a week, check " + p.name + "'s own points or rewards page for your wallet and note what it shows; " + trend + ', so a falling trend is a reason to shrink the position, not to add.', cost: 'no fee to check', time: '10 minutes a week' },
-      { text: "Before you withdraw, open the protocol's own points or rewards page and claim only from the link it publishes.", cost: 'no fee to check, and never pay to claim', time: '10 minutes' },
-      { text: 'Write the wallet, the dates and every transaction in a farm log so you can repeat the position or unwind it.', cost: 'nothing but the log', time: '5 minutes' }
+      { text: 'Open a fresh wallet for this farm alone, fund it with only what the plan below spends, and keep its seed phrase offline on paper.', cost: gas + ' of gas for the first transaction on ' + chain, time: '5 minutes' },
+      { text: actionFor(p, capital, chain) + ' ' + sizeNote, cost: '$' + capital + ' of capital and ' + gas + ' of gas', time: '15 minutes to set up' },
+      { text: 'Work the position once a week and rotate the motion: ' + rotation + '. A wallet that does four different things reads as a user, not a script.', cost: gas + ' of gas a week', time: '10 minutes a week' },
+      { text: 'Keep the position open for at least ' + hold + ' days so it is counted in more than one snapshot of the protocol\'s activity.', cost: 'the $' + capital + ' stays in the position', time: hold + ' days' },
+      { text: 'Each week, open ' + p.name + '\'s own points or rewards page, check what your wallet earned, and compare it with the trend: ' + trend + '. A falling trend is a cue to shrink the position, a rising one to leave it alone.', cost: 'no fee to check', time: '10 minutes a week' },
+      { text: 'When you leave, claim only from the link on ' + p.name + '\'s own page, never from a link in a message or a search result, and withdraw in one transaction.', cost: 'no fee to check, and never pay to claim', time: '10 minutes' },
+      { text: 'Log the wallet, the dates, the size and every transaction, so the position can be repeated on the next protocol or unwound without guessing.', cost: 'nothing but the log', time: '5 minutes' }
     ].map(stepText);
   }
 
@@ -186,12 +201,12 @@
     return el('section', { class: 'lede' },
       el('div', null,
         el('h1', { text: DATA.watchlist_size + ' watchlist protocols, ranked by implied value' }),
-        el('p', { text: 'The watchlist is the floor: every protocol with at least $' + Math.round(DATA.floor_usd / 1e6) + 'M of TVL and no token on record. The early radar adds ' + DATA.early_size + ' pre-token protocols below that floor. Implied value is a model, not a promise.' })
+        el('p', { text: 'The watchlist is the floor: 40 protocols, every one of them ranked. The early radar adds ' + DATA.early_size + ' more pre-token protocols, every rankable one the snapshot carries, above the floor and below it, for ' + DATA.board_size + ' rows in all. Implied value is a model, not a promise.' })
       ),
       el('div', { class: 'facts' },
         el('div', { class: 'fact' }, el('span', { text: 'Watchlist covered' }), el('b', { text: DATA.watchlist_size + ' / ' + DATA.watchlist_size })),
         el('div', { class: 'fact' }, el('span', { text: 'Pre-token rows scored' }), el('b', { text: String(DATA.board_size) })),
-        el('div', { class: 'fact' }, el('span', { text: 'Early rows below the floor' }), el('b', { text: String(DATA.early_size) })),
+        el('div', { class: 'fact' }, el('span', { text: 'Early rows beyond the watchlist' }), el('b', { text: String(DATA.early_size) })),
         el('div', { class: 'fact' }, el('span', { text: 'Live-token protocols set aside' }), el('b', { text: String(DATA.live_size) }))
       )
     );
@@ -381,6 +396,7 @@
     if (state.tab === 'pre-token') shell.appendChild(modelPanel());
     app.appendChild(shell);
     app.setAttribute('aria-busy', 'false');
+    if (window.__radarV2) window.__radarV2(app, { state: state, data: DATA, openDetail: openDetail, render: render, rows: rows, sortedRows: sortedRows });
     if (!dialog.isConnected) app.appendChild(dialog);
     if (state.selected) openDetail(state.selected);
   }
