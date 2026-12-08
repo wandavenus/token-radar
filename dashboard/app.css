@@ -154,3 +154,24 @@ tbody tr:first-child td:first-child { color: var(--gold); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Radar-3 additions: view nav, sandbox sliders, pins, compare head, palette. */
+.views { display: flex; gap: var(--step-1); padding: var(--step-4) 0 0; }
+.views button { min-height: 36px; padding: 0 var(--step-4); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-2); color: var(--muted); font-weight: 600; }
+.views button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #06281e; }
+.sandbox { margin-top: var(--step-4); padding: var(--step-5); display: grid; gap: var(--step-3); }
+.sliders { display: grid; gap: var(--step-3); }
+.slider { display: flex; align-items: center; gap: var(--step-3); }
+.slider span { flex: 0 0 220px; color: var(--muted); font-size: 13px; }
+.slider input { flex: 1; accent-color: var(--accent); }
+.slider b { flex: 0 0 48px; text-align: right; }
+.pin-btn { min-height: 30px; padding: 0 var(--step-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; }
+.pin-btn[aria-pressed="true"] { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.compare-head { display: flex; align-items: center; justify-content: space-between; gap: var(--step-4); padding: var(--step-5) var(--step-5) 0; }
+.palette { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; padding: 12vh var(--step-4) var(--step-4); background: rgba(4, 8, 18, 0.72); }
+.palette[hidden] { display: none; }
+.palette-box { width: min(560px, 100%); height: fit-content; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); padding: var(--step-4); display: grid; gap: var(--step-3); }
+.palette-box input { min-height: 42px; padding: 0 var(--step-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-2); }
+.palette-list { display: grid; gap: var(--step-1); }
+.palette-item { display: block; width: 100%; text-align: left; padding: var(--step-3); border: 0; border-radius: var(--radius-control); background: transparent; font-family: var(--font-num); font-size: 13px; }
+.palette-item:hover { background: var(--surface-2); }
