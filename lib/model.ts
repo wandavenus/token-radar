@@ -1,9 +1,10 @@
-// Radar-2: the token radar's model. One frozen snapshot of the protocol universe goes in,
+// Radar-3: the token radar's model. One frozen snapshot of the protocol universe goes in,
 // one ranked board comes out.
 //
 // The board always covers the snapshot's watchlist: those 40 protocols are the floor, never
-// the ceiling. On top of them the radar adds early rows, pre-token protocols below the $50M
-// floor that the watchlist alone would miss. A protocol counts as pre-token when its index
+// the ceiling. On top of them the radar scores every other rankable pre-token protocol the
+// snapshot carries, above the $50M floor and below it alike, so no pre-token protocol the
+// snapshot knows is left off the board. A protocol counts as pre-token when its index
 // entry records no token at all: no market cap, no CoinGecko id, no symbol. Protocols that
 // already trade are kept apart and shown with the market's own values, never ranked.
 //
@@ -76,10 +77,7 @@ export const MODEL: ModelConstants = {
 };
 
 /** The model's version label: the dashboard names it and the rules quote it. */
-export const MODEL_VERSION = 'radar-2';
-
-/** How many pre-token protocols below the watchlist floor the early radar carries, by TVL. */
-export const EARLY_ROWS = 160;
+export const MODEL_VERSION = 'radar-3';
 
 /** How many live-token protocols the Live token view carries, by market cap. */
 export const LIVE_ROWS = 24;
@@ -243,12 +241,12 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
     const p = index.get(slug);
     if (p !== undefined) chosen.set(slug, p);
   }
-  // The early radar: pre-token protocols below the watchlist floor, by TVL, capped.
-  // Never a replacement for a watchlist row: a chosen protocol stays chosen.
+  // The early radar: every other rankable pre-token protocol in the snapshot, above the
+  // floor and below it alike. Nothing is capped here: the board is the whole rankable
+  // universe, so the watchlist is a floor and never a ceiling. A chosen protocol stays chosen.
   const early = snapshot.protocols
-    .filter((p) => !chosen.has(p.slug) && isRankable(p) && p.tvl_usd < snapshot.floor_usd)
-    .sort((a, b) => b.tvl_usd - a.tvl_usd || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0))
-    .slice(0, EARLY_ROWS);
+    .filter((p) => !chosen.has(p.slug) && isRankable(p))
+    .sort((a, b) => b.tvl_usd - a.tvl_usd || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
   for (const p of early) chosen.set(p.slug, p);
 
   const scored = [...chosen.values()].map((p) => {
@@ -344,54 +342,73 @@ export function gasFor(chain: string): string {
  * A protocol's farm plan: seven steps, each an action with a cost and a time. The plan is
  * derived from the protocol's own record (category, chains, TVL, age, seven-day trend),
  * never from a hand-written list of names. Gas follows the protocol's first chain, capital
- * follows its TVL, the hold follows its age, and the watch step follows its seven-day trend.
+ * follows its TVL and is halved while the seven-day trend falls, the hold follows its age,
+ * and the weekly work rotates through four different actions so the wallet never repeats
+ * one motion. The watch step reads the seven-day trend as a sizing cue, not a slogan.
  */
 export function farmSteps(p: SnapshotProtocol, age: number | null): FarmStep[] {
   const chain = firstChain(p);
-  const capital = capitalForTvl(p);
+  const falling = p.change_7d !== null && p.change_7d < 0;
+  const fullCapital = capitalForTvl(p);
+  const capital = falling ? Math.max(25, Math.round(fullCapital / 2)) : fullCapital;
   const hold = holdForAge(age);
   const gas = gasFor(chain);
   const action = categoryAction(p, capital, chain);
   const trend = p.change_7d === null ? 'no seven-day trend is reported' : p.change_7d >= 0
     ? `its TVL rose ${p.change_7d.toFixed(2)}% in seven days`
     : `its TVL fell ${Math.abs(p.change_7d).toFixed(2)}% in seven days`;
+  const sizeNote = falling
+    ? `Size at $${capital}, half the usual $${fullCapital} for this TVL, because ${trend}.`
+    : `Size at the full $${capital} for this TVL, because ${trend}.`;
+  const rotation = weeklyRotation(p, chain);
   return [
     {
-      text: `Use a fresh wallet that holds only the funds you plan to farm, and keep its seed phrase offline.`,
+      text: `Open a fresh wallet for this farm alone, fund it with only what the plan below spends, and keep its seed phrase offline on paper.`,
       cost: `${gas} of gas for the first transaction on ${chain}`,
       time: '5 minutes',
     },
     {
-      text: action,
+      text: `${action} ${sizeNote}`,
       cost: `$${capital} of capital and ${gas} of gas`,
       time: '15 minutes to set up',
     },
     {
-      text: `Make one qualifying action each week, such as a deposit, a borrow, a swap or a vote, and vary the action so the wallet does not look automated.`,
+      text: `Work the position once a week and rotate the motion: ${rotation}. A wallet that does four different things reads as a user, not a script.`,
       cost: `${gas} of gas a week`,
       time: '10 minutes a week',
     },
     {
-      text: `Hold the position for at least ${hold} days so the activity is counted in more than one snapshot.`,
+      text: `Keep the position open for at least ${hold} days so it is counted in more than one snapshot of the protocol's activity.`,
       cost: `the $${capital} stays in the position`,
       time: `${hold} days`,
     },
     {
-      text: `Once a week, check ${p.name}'s own points or rewards page for your wallet and note what it shows; ${trend}, so a falling trend is a reason to shrink the position, not to add.`,
+      text: `Each week, open ${p.name}'s own points or rewards page, check what your wallet earned, and compare it with the trend: ${trend}. A falling trend is a cue to shrink the position, a rising one to leave it alone.`,
       cost: 'no fee to check',
       time: '10 minutes a week',
     },
     {
-      text: `Before you withdraw, open the protocol's own points or rewards page and claim only from the link it publishes.`,
+      text: `When you leave, claim only from the link on ${p.name}'s own page, never from a link in a message or a search result, and withdraw in one transaction.`,
       cost: 'no fee to check, and never pay to claim',
       time: '10 minutes',
     },
     {
-      text: `Write the wallet, the dates and every transaction in a farm log so you can repeat the position or unwind it.`,
+      text: `Log the wallet, the dates, the size and every transaction, so the position can be repeated on the next protocol or unwound without guessing.`,
       cost: 'nothing but the log',
       time: '5 minutes',
     },
   ];
+}
+
+/** The week's rotation of qualifying actions for a protocol's category, in plain words. */
+function weeklyRotation(p: SnapshotProtocol, chain: string): string {
+  const c = (p.category ?? '').toLowerCase();
+  if (c.includes('lend') || c.includes('cdp') || c.includes('collateral')) return 'week one supply, week two borrow a little against it, week three repay, week four vote if a proposal is open';
+  if (c.includes('dex') || c.includes('yield') || c.includes('leveraged farm')) return 'week one add liquidity, week two swap a small amount through the pool, week three stake the LP receipt, week four vote if a proposal is open';
+  if (c.includes('bridge')) return 'week one bridge in, week two use the bridged funds in the app, week three bridge a small amount back, week four vote if a proposal is open';
+  if (c.includes('staking') || c.includes('restak')) return 'week one stake, week two claim and restake the rewards, week three delegate to a second validator, week four vote if a proposal is open';
+  if (c.includes('perpetual') || c.includes('derivative')) return 'week one open a small hedge, week two close half of it, week three open a fresh hedge, week four vote if a proposal is open';
+  return `week one deposit on ${chain}, week two swap a small amount, week three use a second feature of the app, week four vote if a proposal is open`;
 }
 
 /** The live-token protocols, by market cap, for the dashboard's Live token view. */
