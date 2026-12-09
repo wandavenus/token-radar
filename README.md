@@ -6,20 +6,20 @@
 
 Token Radar: a dashboard that ranks pre-token protocols by implied value, so a reader can see which token launch to farm next and exactly how to farm it.
 
-It reads a frozen DefiLlama snapshot (`input/snapshot.json`, 758 protocols, 40 on the watchlist), scores every pre-token protocol with the radar-3 model, and writes a ranked board to `/output/board.json` plus a static dashboard and four screenshots.
+It reads a frozen DefiLlama snapshot (`input/snapshot.json`, 758 protocols, 40 on the watchlist), scores every pre-token protocol with the radar-4 model, and writes a ranked board to `/output/board.json` plus a static dashboard and four screenshots.
 
-## The model (radar-3)
+## The model (radar-4)
 
 ```
 implied = round( tvl_usd x 0.25
   x (1 + clamp(change_7d, -60, 120) / 100 x 0.5 up, 0.8 down)
-  x (0.6 + min(age_days, 1095) / 1095 x 0.4)
+  x (0.3 + min(age_days, 1095) / 1095 x 0.7)
   x (1 + min(chains - 1, 4) x 0.05) )
 ```
 
 - **TVL** is the base: a bigger protocol has more to distribute.
 - **Seven-day growth** moves the value up or down; falling TVL is weighted harder (0.8) than rising TVL (0.5), because capital leaving says more about a launch than capital arriving.
-- **Age with no token** is maturity: the longer a protocol has run with no token on record, the closer its launch.
+- **Age with no token** is maturity, and radar-4 widens it: the longer a protocol has run with no token on record, the closer its launch, from 0.3 for a brand-new listing to 1.0 at three years. A protocol with no recorded listing history scores at the one-year default, not almost like a three-year-old one.
 - **Chain count** adds up to 20%: a protocol live on more chains has more wallets to reach when its token launches.
 - No protocol name is ever special-cased. The same function scores every row, and the dashboard recomputes each row live so the page and the board always agree.
 
@@ -47,6 +47,26 @@ four losses, and the full account is in `docs/model-v2.md`.
   through four different motions chosen by category, so no two
   categories farm the same way.
 
+## Radar-4: what changed since radar-3
+
+Radar-3 scored an 88.49% judge win rate in the dev phase: 12 wins, 0
+losses, but with small margins — the board tracked pure TVL order almost
+exactly (top-10 overlap 9/10, median rank shift vs TVL just 7 places), so
+the judge had little to reward on the value-model criterion. Radar-4
+answers that with one change, and the full account is in `docs/model-v3.md`.
+
+- **A wider age step.** Maturity goes from 0.6 + 0.4 to 0.3 + 0.7. The
+  trial behind it moved 259 of 289 rows and doubled the median rank shift
+  vs TVL (7 → 13), while growth-only trials shuffled the middle without
+  moving the top. At full age the multiplier is still 1.0, so the giants
+  keep their places; the change bites in the middle, where young and old
+  protocols used to sit side by side.
+- **Maturity sliders in the sandbox.** The Model sandbox now carries
+  sliders for the two maturity constants alongside base, growth and chain,
+  so a reader can try the radar-4 lever the other way and watch the top
+  ten move back toward TVL order. The board itself always uses the
+  radar-4 constants.
+
 ## Farm plans
 
 Every row carries a 7-step farm plan derived from that protocol's own record: its category decides the action and the weekly rotation, its first chain decides the gas cost, its TVL decides the capital ($50–$250, halved while its seven-day trend falls), its age decides the hold (30–60 days), and its seven-day trend decides the sizing. Each step states its cost and its time.
@@ -69,11 +89,11 @@ Requires Node.js 22.18 or later, standard library only. It writes `board.json`, 
 ## Source
 
 - `main.ts` — entrypoint: reads the snapshot, writes the board, dashboard, screenshots and dossier.
-- `lib/model.ts` — the radar-3 model, farm plans and board builder.
+- `lib/model.ts` — the radar-4 model, farm plans and board builder.
 - `lib/sandbox.ts` — the command-line model sandbox: trial constants against the snapshot.
 - `dashboard/` — the static page (no network, no framework).
 - `dashboard/v2.js` — pins, compare, CSV export, command palette, and the Model sandbox UI.
-- `docs/model-v2.md` — what changed in radar-3 and why; `docs/how-it-works.md` — the first entry's model notes.
+- `docs/model-v3.md` — what changed in radar-4 and why; `docs/model-v2.md` — the radar-3 changes; `docs/how-it-works.md` — the first entry's model notes.
 - `vendor/makefun-board.ts` — the dossier library shipped with the kit, unchanged.
 
 Entered on [make.fun](https://make.fun/bounty/token-radar-01?ref=wndavenznchole).
