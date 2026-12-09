@@ -1,4 +1,4 @@
-// The model sandbox: try different radar-5 constants against the sealed snapshot and
+// The model sandbox: try different radar-6 constants against the sealed snapshot and
 // see how the top of the board moves, without touching the entry's own model.
 //
 // Run it from the repository root:
@@ -20,6 +20,8 @@ import { buildBoard, MODEL, parseSnapshot, type ModelConstants } from './model.t
 /** One flag's name, the constant it sets, and how to read its value. */
 const FLAGS: Array<{ flag: string; key: keyof ModelConstants }> = [
   { flag: 'base', key: 'base_multiple' },
+  { flag: 'tvl-exponent', key: 'tvl_exponent' },
+  { flag: 'tvl-pivot', key: 'tvl_pivot_usd' },
   { flag: 'growth-up', key: 'growth_weight' },
   { flag: 'growth-down', key: 'negative_growth_weight' },
   { flag: 'growth-floor', key: 'growth_floor' },
