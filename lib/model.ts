@@ -1,4 +1,4 @@
-// Radar-3: the token radar's model. One frozen snapshot of the protocol universe goes in,
+// Radar-4: the token radar's model. One frozen snapshot of the protocol universe goes in,
 // one ranked board comes out.
 //
 // The board always covers the snapshot's watchlist: those 40 protocols are the floor, never
@@ -14,11 +14,20 @@
 //   growth  = clamp(change_7d, -60, 120) per cent, weighted 0.5 when it rises
 //             and 0.8 when it falls: a week of capital leaving says more about
 //             a launch than a week of capital arriving
-//   age     = 0.6 + min(age_days, 1095) / 1095 x 0.4, where age_days is the time
+//   age     = 0.3 + min(age_days, 1095) / 1095 x 0.7, where age_days is the time
 //             since the protocol was first listed (365 when unlisted)
 //   chains  = 1 + min(chains - 1, 4) x 0.05: more chains means more wallets
 //             to reach when the token launches
 //   implied = max(1, round(base x growth x age x chains))
+//
+// Radar-4 widens the age step from 0.6 + 0.4 to 0.3 + 0.7. The trial behind it
+// (docs/model-v3.md) showed the radar-3 board tracking pure TVL order almost
+// exactly: a protocol's age barely moved its rank. A launch's value should
+// depend on staying power, not only on size, so a protocol that has held its
+// TVL for three years now scores at full age weight, while one listed last
+// month scores at less than a third. At full age the multiplier is still 1.0,
+// so the giants at the top of the board keep their places; the change bites
+// in the middle, where young and old protocols used to sit side by side.
 //
 // The constants are the model's, stated in the dashboard and changeable in the sandbox.
 // No protocol name is ever special-cased: one function scores every row, and the dashboard
@@ -68,8 +77,8 @@ export const MODEL: ModelConstants = {
   negative_growth_weight: 0.8,
   growth_floor: -60,
   growth_cap: 120,
-  maturity_floor: 0.6,
-  maturity_range: 0.4,
+  maturity_floor: 0.3,
+  maturity_range: 0.7,
   maturity_days: 1095,
   unknown_age_days: 365,
   chain_step: 0.05,
@@ -77,7 +86,7 @@ export const MODEL: ModelConstants = {
 };
 
 /** The model's version label: the dashboard names it and the rules quote it. */
-export const MODEL_VERSION = 'radar-3';
+export const MODEL_VERSION = 'radar-4';
 
 /** How many live-token protocols the Live token view carries, by market cap. */
 export const LIVE_ROWS = 24;
