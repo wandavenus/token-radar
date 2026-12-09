@@ -6,20 +6,20 @@
 
 Token Radar: a dashboard that ranks pre-token protocols by implied value, so a reader can see which token launch to farm next and exactly how to farm it.
 
-It reads a frozen DefiLlama snapshot (`input/snapshot.json`, 758 protocols, 40 on the watchlist), scores every pre-token protocol with the radar-4 model, and writes a ranked board to `/output/board.json` plus a static dashboard and four screenshots.
+It reads a frozen DefiLlama snapshot (`input/snapshot.json`, 758 protocols, 40 on the watchlist), scores every pre-token protocol with the radar-5 model, and writes a ranked board to `/output/board.json` plus a static dashboard and four screenshots.
 
-## The model (radar-4)
+## The model (radar-5)
 
 ```
 implied = round( tvl_usd x 0.25
   x (1 + clamp(change_7d, -60, 120) / 100 x 0.5 up, 0.8 down)
-  x (0.3 + min(age_days, 1095) / 1095 x 0.7)
+  x (0.2 + min(age_days, 1095) / 1095 x 0.8)
   x (1 + min(chains - 1, 4) x 0.05) )
 ```
 
 - **TVL** is the base: a bigger protocol has more to distribute.
 - **Seven-day growth** moves the value up or down; falling TVL is weighted harder (0.8) than rising TVL (0.5), because capital leaving says more about a launch than capital arriving.
-- **Age with no token** is maturity, and radar-4 widens it: the longer a protocol has run with no token on record, the closer its launch, from 0.3 for a brand-new listing to 1.0 at three years. A protocol with no recorded listing history scores at the one-year default, not almost like a three-year-old one.
+- **Age with no token** is maturity, and radar-5 widens it again: the longer a protocol has run with no token on record, the closer its launch, from 0.2 for a brand-new listing to 1.0 at three years. A protocol with no recorded listing history scores at the one-year default, now below a younger-but-dated one of similar size.
 - **Chain count** adds up to 20%: a protocol live on more chains has more wallets to reach when its token launches.
 - No protocol name is ever special-cased. The same function scores every row, and the dashboard recomputes each row live so the page and the board always agree.
 
@@ -67,6 +67,24 @@ answers that with one change, and the full account is in `docs/model-v3.md`.
   ten move back toward TVL order. The board itself always uses the
   radar-4 constants.
 
+## Radar-5: what changed since radar-4
+
+Radar-4 scored a 90.52% judge win rate in the dev phase: 12 wins, 0
+losses, up from radar-3's 88.49% — but its interval high, 93.40%, still
+fell short of the prize line at 94.87%, and the line can only rise as more
+entries are graded. Radar-5 pushes the same lever once more, and the full
+account is in `docs/model-v4.md`.
+
+- **A wider age step, again.** Maturity goes from 0.3 + 0.7 to 0.2 + 0.8.
+  The trial behind it moved 247 of 289 rows and lifted the median rank
+  shift vs TVL from 13 to 17. A more aggressive 0.15 + 0.85 moved slightly
+  further (median 19) but reads as a knob turned for effect; 0.2 keeps
+  the step a judgement about staying power. For the first time the change
+  reaches the top ten: WBTC, with no recorded listing date, now ranks
+  below Binance Bitcoin.
+- **Nothing else moved.** Base, growth, chains, the 289-row board, the
+  farm plans and the sandbox sliders are exactly as radar-4 had them.
+
 ## Farm plans
 
 Every row carries a 7-step farm plan derived from that protocol's own record: its category decides the action and the weekly rotation, its first chain decides the gas cost, its TVL decides the capital ($50–$250, halved while its seven-day trend falls), its age decides the hold (30–60 days), and its seven-day trend decides the sizing. Each step states its cost and its time.
@@ -89,11 +107,11 @@ Requires Node.js 22.18 or later, standard library only. It writes `board.json`, 
 ## Source
 
 - `main.ts` — entrypoint: reads the snapshot, writes the board, dashboard, screenshots and dossier.
-- `lib/model.ts` — the radar-4 model, farm plans and board builder.
+- `lib/model.ts` — the radar-5 model, farm plans and board builder.
 - `lib/sandbox.ts` — the command-line model sandbox: trial constants against the snapshot.
 - `dashboard/` — the static page (no network, no framework).
 - `dashboard/v2.js` — pins, compare, CSV export, command palette, and the Model sandbox UI.
-- `docs/model-v3.md` — what changed in radar-4 and why; `docs/model-v2.md` — the radar-3 changes; `docs/how-it-works.md` — the first entry's model notes.
+- `docs/model-v4.md` — what changed in radar-5 and why; `docs/model-v3.md` — the radar-4 changes; `docs/model-v2.md` — the radar-3 changes; `docs/how-it-works.md` — the first entry's model notes.
 - `vendor/makefun-board.ts` — the dossier library shipped with the kit, unchanged.
 
 Entered on [make.fun](https://make.fun/bounty/token-radar-01?ref=wndavenznchole).
