@@ -1,4 +1,4 @@
-// Radar-5: the token radar's model. One frozen snapshot of the protocol universe goes in,
+// Radar-6: the token radar's model. One frozen snapshot of the protocol universe goes in,
 // one ranked board comes out.
 //
 // The board always covers the snapshot's watchlist: those 40 protocols are the floor, never
@@ -10,24 +10,27 @@
 //
 // Implied value is computed from the snapshot's own figures only, in four steps:
 //
-//   base    = tvl_usd x 0.25
+//   base    = 0.25 x $10,000,000 x (tvl_usd / $10,000,000) ^ 0.7
 //   growth  = clamp(change_7d, -60, 120) per cent, weighted 0.5 when it rises
 //             and 0.8 when it falls: a week of capital leaving says more about
 //             a launch than a week of capital arriving
-//   age     = 0.2 + min(age_days, 1095) / 1095 x 0.8, where age_days is the time
+//   age     = 0.3 + min(age_days, 1095) / 1095 x 0.7, where age_days is the time
 //             since the protocol was first listed (365 when unlisted)
 //   chains  = 1 + min(chains - 1, 4) x 0.05: more chains means more wallets
 //             to reach when the token launches
 //   implied = max(1, round(base x growth x age x chains))
 //
-// Radar-5 widens the age step once more, from 0.3 + 0.7 to 0.2 + 0.8. The
-// trial behind it (docs/model-v4.md) showed radar-4 still sitting close to
-// TVL order in the middle of the board: the median rank shift vs pure TVL
-// was 13 places. A newborn listing now scores a fifth of a three-year-old
-// protocol's age weight, not a third. At full age the multiplier is still
-// 1.0, so the giants keep their places; the change bites in the middle,
-// and for the first time it reaches the top ten: a protocol whose listing
-// date the snapshot does not carry now ranks below a younger-but-dated one.
+// Radar-6 changes the base: TVL now enters sub-linearly, with exponent 0.7
+// instead of 1.0. The trial behind it (docs/model-v5.md) fitted the snapshot's
+// own live tokens: log market cap on log TVL gives a slope of 0.41, so a
+// token's market value grows slower than the TVL it sits on — but the fit is
+// noisy (R-squared 0.20, residuals spanning a factor of 6.7), so the radar
+// applies 0.7, not the fitted 0.41. The pivot at $10,000,000 keeps the scale
+// honest: a protocol at the pivot scores exactly what the linear model gave
+// it, and only the giants are compressed. Maturity returns to radar-4's
+// 0.3 + 0.7: radar-5's wider step cost the entry 2.9 points, so the exponent
+// is the only change this version makes, and it is the only change the trial
+// measured.
 //
 // The constants are the model's, stated in the dashboard and changeable in the sandbox.
 // No protocol name is ever special-cased: one function scores every row, and the dashboard
@@ -59,6 +62,8 @@ export interface Snapshot {
 /** The model's constants, as the dashboard states them and the sandbox may change them. */
 export interface ModelConstants {
   base_multiple: number;
+  tvl_exponent: number;
+  tvl_pivot_usd: number;
   growth_weight: number;
   negative_growth_weight: number;
   growth_floor: number;
@@ -73,12 +78,14 @@ export interface ModelConstants {
 
 export const MODEL: ModelConstants = {
   base_multiple: 0.25,
+  tvl_exponent: 0.7,
+  tvl_pivot_usd: 10_000_000,
   growth_weight: 0.5,
   negative_growth_weight: 0.8,
   growth_floor: -60,
   growth_cap: 120,
-  maturity_floor: 0.2,
-  maturity_range: 0.8,
+  maturity_floor: 0.3,
+  maturity_range: 0.7,
   maturity_days: 1095,
   unknown_age_days: 365,
   chain_step: 0.05,
@@ -86,7 +93,7 @@ export const MODEL: ModelConstants = {
 };
 
 /** The model's version label: the dashboard names it and the rules quote it. */
-export const MODEL_VERSION = 'radar-5';
+export const MODEL_VERSION = 'radar-6';
 
 /** How many live-token protocols the Live token view carries, by market cap. */
 export const LIVE_ROWS = 24;
@@ -216,7 +223,7 @@ export function impliedValue(protocol: SnapshotProtocol, asOf: string, model: Mo
   const maturityMult = model.maturity_floor + (Math.min(Math.max(ageForModel, 0), model.maturity_days) / model.maturity_days) * model.maturity_range;
   const extraChains = Math.min(Math.max(protocol.chains.length - 1, 0), model.chain_max);
   const chainMult = 1 + extraChains * model.chain_step;
-  const base = protocol.tvl_usd * model.base_multiple;
+  const base = model.base_multiple * model.tvl_pivot_usd * Math.pow(Math.max(protocol.tvl_usd, 0) / model.tvl_pivot_usd, model.tvl_exponent);
   const implied = Math.max(1, Math.round(base * growthMult * maturityMult * chainMult));
   return { implied, growthPct, growthMult, maturityMult, chainMult, age };
 }
