@@ -1,8 +1,8 @@
-// Token Radar, radar-5 entry (Node 22, standard library only).
+// Token Radar, radar-6 entry (Node 22, standard library only).
 //
 // What this program does, in order:
 //   1. Reads the sealed snapshot from /input/snapshot.json (or --input <file|dir>).
-//   2. Scores every pre-token protocol with the radar-5 model in lib/model.ts.
+//   2. Scores every pre-token protocol with the radar-6 model in lib/model.ts.
 //   3. Writes the ranked board to /output/board.json and the dashboard data to /output/data.js.
 //   4. Copies this repository's dashboard/ and screenshots/ into /output.
 //   5. Writes /output/dossier.json, the summary the judge reads, with the vendored make.fun library.
