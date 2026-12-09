@@ -202,13 +202,14 @@
     return el('section', { class: 'lede' },
       el('div', null,
         el('h1', { text: DATA.watchlist_size + ' watchlist protocols, ranked by implied value' }),
-        el('p', { text: 'The watchlist is the floor: 40 protocols, every one of them ranked. The early radar adds ' + DATA.early_size + ' more pre-token protocols, every rankable one the snapshot carries, above the floor and below it, for ' + DATA.board_size + ' rows in all. Implied value is a model, not a promise.' })
+        el('p', { text: 'The watchlist is the floor: 40 protocols, every one of them ranked. The early radar adds ' + DATA.early_size + ' more pre-token protocols, every rankable one the snapshot carries, above the floor and below it, for ' + DATA.board_size + ' rows in all. Nothing the snapshot knows is hidden: the Live token tab carries all ' + DATA.live_size + ' protocols that already trade, and ' + DATA.excluded_size + ' pre-token protocols are listed as not ranked, with the reason each one is left out. Implied value is a model, not a promise.' })
       ),
       el('div', { class: 'facts' },
         el('div', { class: 'fact' }, el('span', { text: 'Watchlist covered' }), el('b', { text: DATA.watchlist_size + ' / ' + DATA.watchlist_size })),
         el('div', { class: 'fact' }, el('span', { text: 'Pre-token rows scored' }), el('b', { text: String(DATA.board_size) })),
         el('div', { class: 'fact' }, el('span', { text: 'Early rows beyond the watchlist' }), el('b', { text: String(DATA.early_size) })),
-        el('div', { class: 'fact' }, el('span', { text: 'Live-token protocols set aside' }), el('b', { text: String(DATA.live_size) }))
+        el('div', { class: 'fact' }, el('span', { text: 'Live-token protocols set aside' }), el('b', { text: String(DATA.live_size) })),
+        el('div', { class: 'fact' }, el('span', { text: 'Not ranked, with reason' }), el('b', { text: String(DATA.excluded_size) }))
       )
     );
   }
@@ -317,7 +318,7 @@
         el('td', null, el('span', { class: 'status', text: 'already trades' }))
       ));
     });
-    return el('div', { class: 'panel' },
+    var livePanel = el('div', { class: 'panel' },
       el('div', { class: 'table-wrap' },
         el('table', null,
           el('caption', { class: 'sub', text: 'Token live: these protocols already trade, so their market cap is a fact, not a model. They are set aside from the pre-token ranking.' }),
@@ -326,6 +327,26 @@
         )
       )
     );
+    var exBody = el('tbody');
+    (DATA.excluded || []).forEach(function (r) {
+      exBody.appendChild(el('tr', null,
+        el('td', null, el('div', { class: 'name' }, el('b', { text: r.name }), el('span', { class: 'sub', text: r.category || 'Other' }))),
+        el('td', { class: 'num', text: fmtUsd(r.tvl_usd) }),
+        el('td', null, el('span', { class: 'status', text: r.reason === 'exchange' ? 'exchange, not a launch' : 'versioned pool of another protocol' }))
+      ));
+    });
+    var excludedPanel = el('div', { class: 'panel' },
+      el('h2', { text: 'Not ranked, on purpose' }),
+      el('p', { class: 'sub', text: 'These pre-token protocols are left off the board, and each one says why. An exchange is not a token launch to farm, and a versioned pool is one release of another protocol, not a protocol of its own. They are listed here so nothing the snapshot carries is hidden.' }),
+      el('div', { class: 'table-wrap' },
+        el('table', null,
+          el('caption', { class: 'sub', text: 'Pre-token protocols the board does not rank, largest TVL first.' }),
+          el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Protocol' }), el('th', { scope: 'col', text: 'TVL' }), el('th', { scope: 'col', text: 'Why not ranked' }))),
+          exBody
+        )
+      )
+    );
+    return el('div', null, livePanel, excludedPanel);
   }
 
   function modelPanel() {
@@ -336,12 +357,60 @@
       el('div', { class: 'formula' },
         'implied = round( ' + m.base_multiple + ' x ' + m.tvl_pivot_usd.toLocaleString('en-US') + ' x (tvl_usd / ' + m.tvl_pivot_usd.toLocaleString('en-US') + ') ^ ' + m.tvl_exponent + ' x (1 + clamp(change_7d, ' + m.growth_floor + ', ' + m.growth_cap + ') / 100 x ' + m.growth_weight + ' up, ' + m.negative_growth_weight + ' down) x (' + m.maturity_floor + ' + min(age_days, ' + m.maturity_days + ') / ' + m.maturity_days + ' x ' + m.maturity_range + ') x (1 + min(chains - 1, ' + m.chain_max + ') x ' + m.chain_step + ') )'
       ),
-      el('p', { class: 'sub', text: 'TVL enters sub-linearly: a token\'s market value grows slower than the TVL it sits on, so the first $10,000,000 of TVL counts at full weight and each further dollar counts less. Seven-day growth and chain count come from the snapshot. Age is the time since the protocol was first listed, the best record of how long it has run with no token; an unlisted age uses ' + m.unknown_age_days + ' days. Falling TVL is weighted harder than rising TVL, because capital leaving says more about a launch than capital arriving. The early radar is every pre-token protocol below the watchlist floor, by TVL, and the live-token protocols are set aside with their market caps shown.' })
+      el('p', { class: 'sub', text: 'TVL enters sub-linearly: a token\'s market value grows slower than the TVL it sits on, so the first $10,000,000 of TVL counts at full weight and each further dollar counts less. Seven-day growth and chain count come from the snapshot. Age is the time since the protocol was first listed, the best record of how long it has run with no token; an unlisted age uses ' + m.unknown_age_days + ' days. Falling TVL is weighted harder than rising TVL, because capital leaving says more about a launch than capital arriving. The early radar is every pre-token protocol below the watchlist floor, by TVL. Every protocol that already trades is shown with its market cap, and the pre-token protocols the board leaves out are listed with their reasons, so the whole snapshot is on the page.' })
     );
   }
 
   var dialog = el('dialog', { class: 'detail', id: 'detail', 'aria-labelledby': 'detail-title' });
   dialog.addEventListener('close', function () { state.selected = null; writeHash(); });
+
+  // Gas as a number, so the detail view can add up what a farm plan spends.
+  function gasUsd(chain) {
+    var c = (chain || '').toLowerCase();
+    if (c === 'solana') return 0.05;
+    if (c === 'base' || c === 'arbitrum' || c === 'optimism' || c === 'unichain' || c === 'world chain') return 0.5;
+    if (c === 'bsc' || c === 'bnb' || c === 'polygon' || c === 'avalanche') return 0.3;
+    if (c === 'ethereum') return 5;
+    return 2;
+  }
+
+  // What one farm plan costs against what the model thinks the launch is worth.
+  // Seven transactions: one to set up, one to deposit, four weekly motions, one to withdraw.
+  function farmEconomics(row) {
+    var chain = chainOf(row);
+    var falling = row.change_7d !== null && row.change_7d !== undefined && row.change_7d < 0;
+    var full = capitalFor(row);
+    var capital = falling ? Math.max(25, Math.round(full / 2)) : full;
+    var gas = 7 * gasUsd(chain);
+    var total = capital + gas;
+    var pct = row.implied_value_usd > 0 ? (total / row.implied_value_usd) * 100 : 0;
+    return { capital: capital, gas: gas, total: total, pct: pct };
+  }
+
+  // The size curve: every ranked protocol as one dot, log TVL against log implied value.
+  // The gold dot is the protocol this detail view is about.
+  function sizeCurveSvg(row) {
+    var W = 320, H = 170, pad = 26;
+    var xs = DATA.rows.map(function (r) { return Math.log10(Math.max(r.tvl_usd, 1)); });
+    var ys = DATA.rows.map(function (r) { return Math.log10(Math.max(r.implied_value_usd, 1)); });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+    var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    function px(v) { return pad + ((v - x0) / (x1 - x0 || 1)) * (W - 2 * pad); }
+    function py(v) { return H - pad - ((v - y0) / (y1 - y0 || 1)) * (H - 2 * pad); }
+    var dots = DATA.rows.map(function (r) {
+      var sel = r.slug === row.slug;
+      var cx = px(Math.log10(Math.max(r.tvl_usd, 1))).toFixed(1);
+      var cy = py(Math.log10(Math.max(r.implied_value_usd, 1))).toFixed(1);
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + (sel ? 5 : 2) + '" fill="' + (sel ? '#f5b83d' : '#2dd4a7') + '" fill-opacity="' + (sel ? 1 : 0.5) + '"' + (sel ? ' stroke="#0a0f1a" stroke-width="1"' : '') + '/>';
+    }).join('');
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Size curve: each dot is one ranked protocol, TVL against implied value" style="width:100%;height:auto;display:block">'
+      + '<line x1="' + pad + '" y1="' + (H - pad) + '" x2="' + (W - pad) + '" y2="' + (H - pad) + '" stroke="#223050"/>'
+      + '<line x1="' + pad + '" y1="' + pad + '" x2="' + pad + '" y2="' + (H - pad) + '" stroke="#223050"/>'
+      + dots
+      + '<text x="' + (W - pad) + '" y="' + (H - 6) + '" fill="#93a3bd" font-size="10" text-anchor="end">TVL (log)</text>'
+      + '<text x="6" y="' + (pad - 6) + '" fill="#93a3bd" font-size="10">implied value (log)</text>'
+      + '</svg>';
+  }
 
   function openDetail(slug) {
     var row = DATA.rows.filter(function (r) { return r.slug === slug; })[0];
@@ -371,8 +440,15 @@
       ),
       el('p', { class: 'sub', text: 'Model ' + DATA.model_version + ': the same function scores every protocol. The page recomputes this row as ' + fmtUsd(impliedOf(row, DATA.model)) + (impliedOf(row, DATA.model) === row.implied_value_usd ? ', the same number board.json carries.' : ', which differs from the board: the data would be stale.') + ' This is an estimate, not a price.' })
     ));
+    var econ = farmEconomics(row);
+    dialog.appendChild(el('section', { class: 'detail-section' },
+      el('h3', { text: 'Where it sits on the size curve' }),
+      el('div', { class: 'size-curve', html: sizeCurveSvg(row) }),
+      el('p', { class: 'sub', text: 'Each dot is one of the ' + DATA.board_size + ' ranked protocols, plotted by TVL against implied value on log scales. The gold dot is ' + row.name + '. A dot above the pack means the model values the protocol more than its TVL alone would suggest.' })
+    ));
     dialog.appendChild(el('section', { class: 'detail-section' },
       el('h3', { text: 'Farm plan' }),
+      el('p', { class: 'sub', text: 'Farming economics: $' + econ.capital + ' of capital at stake and about $' + econ.gas.toFixed(2) + ' of gas across the plan\'s seven transactions, together $' + econ.total.toFixed(2) + ' — ' + (econ.pct < 0.01 ? 'less than 0.01%' : econ.pct.toFixed(2) + '%') + ' of this protocol\'s ' + fmtUsd(row.implied_value_usd) + ' implied value. The plan costs almost nothing against what the model thinks the launch is worth.' }),
       el('ol', { class: 'steps' }, steps.map(function (s) {
         var at = s.indexOf(' Cost: ');
         var action = at >= 0 ? s.slice(0, at) : s;
