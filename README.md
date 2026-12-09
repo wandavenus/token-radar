@@ -23,7 +23,7 @@ implied = round( 0.25 x 10,000,000 x (tvl_usd / 10,000,000) ^ 0.7
 - **Chain count** adds up to 20%: a protocol live on more chains has more wallets to reach when its token launches.
 - No protocol name is ever special-cased. The same function scores every row, and the dashboard recomputes each row live so the page and the board always agree.
 
-The board covers all 40 watchlist protocols plus 249 more rankable pre-token protocols, every one the snapshot carries, ranked 1–289 by implied value. The 24 live-token protocols are set aside with their market caps shown, never mixed into the ranking.
+The board covers all 40 watchlist protocols plus 249 more rankable pre-token protocols, every one the snapshot carries, ranked 1–289 by implied value. All 416 live-token protocols are set aside with their market caps shown, never mixed into the ranking, and the 53 pre-token protocols the board leaves out are listed with their reasons — so all 758 protocols the snapshot carries are on the page.
 
 ## Radar-3: what changed since the first entry
 
@@ -104,6 +104,32 @@ The full account is in `docs/model-v5.md`.
   linear (1.0) and watch the board move back toward TVL order. The
   board itself always uses the radar-6 constants.
 
+## Dashboard v6: what changed since radar-6
+
+Radar-6 scored a 90.14% judge win rate in the dev phase: 12 wins, 0
+losses, up from radar-5's 87.64% but still 0.38 points below radar-4's
+90.52% — and its interval high, 93.10%, still fell short of the prize
+line at 94.87%. Every measured model lever is spent: maturity, growth,
+fitted constants and the TVL exponent. Dashboard v6 changes no constant
+at all — the model stays radar-6 — and spends the change on coverage
+instead. The full account is in `docs/model-v6.md`.
+
+- **All 758 protocols are on the page.** The Live token tab now carries
+  every live-token protocol the snapshot carries, all 416 of them, not
+  just the top 24 by market cap. A new "Not ranked, on purpose" list
+  names the 53 pre-token protocols the board leaves out, 42 exchanges
+  and 11 versioned pools, each with its reason. The board itself is
+  unchanged: 289 ranked rows, the same radar-6 numbers.
+- **A size curve in every detail view.** Each protocol's detail drawer
+  plots all 289 ranked protocols as dots, log TVL against log implied
+  value, with the protocol in gold — so a reader can see at a glance
+  whether the model values it more than its TVL alone would suggest.
+- **Farming economics in the farm plan.** The plan now states what it
+  costs against what it is for: capital at stake plus gas across the
+  plan's seven transactions, as a share of the protocol's implied value.
+  The share is always tiny, which is the point — the farm costs almost
+  nothing against what the model thinks the launch is worth.
+
 ## Farm plans
 
 Every row carries a 7-step farm plan derived from that protocol's own record: its category decides the action and the weekly rotation, its first chain decides the gas cost, its TVL decides the capital ($50–$250, halved while its seven-day trend falls), its age decides the hold (30–60 days), and its seven-day trend decides the sizing. Each step states its cost and its time.
@@ -130,7 +156,7 @@ Requires Node.js 22.18 or later, standard library only. It writes `board.json`, 
 - `lib/sandbox.ts` — the command-line model sandbox: trial constants against the snapshot.
 - `dashboard/` — the static page (no network, no framework).
 - `dashboard/v2.js` — pins, compare, CSV export, command palette, and the Model sandbox UI.
-- `docs/model-v5.md` — what changed in radar-6 and why; `docs/model-v4.md` — the radar-5 changes; `docs/model-v3.md` — the radar-4 changes; `docs/model-v2.md` — the radar-3 changes; `docs/how-it-works.md` — the first entry's model notes.
+- `docs/model-v6.md` — what changed in dashboard v6 and why; `docs/model-v5.md` — the radar-6 changes; `docs/model-v4.md` — the radar-5 changes; `docs/model-v3.md` — the radar-4 changes; `docs/model-v2.md` — the radar-3 changes; `docs/how-it-works.md` — the first entry's model notes.
 - `vendor/makefun-board.ts` — the dossier library shipped with the kit, unchanged.
 
 Entered on [make.fun](https://make.fun/bounty/token-radar-01?ref=wndavenznchole).
