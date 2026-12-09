@@ -32,6 +32,16 @@
 // is the only change this version makes, and it is the only change the trial
 // measured.
 //
+// Dashboard v6 keeps the radar-6 model exactly as it is: no constant moves, because
+// every measured model lever is spent — maturity (radar-5 cost 2.9 points), growth
+// (no signal in the snapshot's own live tokens), fitted constants (R-squared 0.20),
+// and the TVL exponent (radar-6, 90.14%). What v6 changes is coverage: the dashboard
+// now shows all 758 protocols the snapshot carries. The ranked board is still the 289
+// rankable pre-token rows; the Live token view now carries every live-token protocol,
+// all 416 of them, not just the top 24; and a not-ranked list names the 53 pre-token
+// protocols the board excludes, 42 exchanges and 11 versioned pools, with the reason
+// each one is left out. Nothing the snapshot knows is invisible any more.
+//
 // The constants are the model's, stated in the dashboard and changeable in the sandbox.
 // No protocol name is ever special-cased: one function scores every row, and the dashboard
 // recomputes each row live from the same figures so the page and the board always agree.
@@ -94,9 +104,6 @@ export const MODEL: ModelConstants = {
 
 /** The model's version label: the dashboard names it and the rules quote it. */
 export const MODEL_VERSION = 'radar-6';
-
-/** How many live-token protocols the Live token view carries, by market cap. */
-export const LIVE_ROWS = 24;
 
 /** One farm step: what to do, what it costs, and how long it takes. */
 export interface FarmStep {
@@ -163,6 +170,15 @@ export interface LiveRow {
   change_7d: number | null;
 }
 
+/** A pre-token protocol the board does not rank, and the reason it is left out. */
+export interface ExcludedRow {
+  slug: string;
+  name: string;
+  category: string | null;
+  tvl_usd: number;
+  reason: 'exchange' | 'versioned pool';
+}
+
 /** Everything the dashboard renders: the board, the live set, and the model it runs. */
 export interface RadarData {
   as_of: string;
@@ -174,8 +190,10 @@ export interface RadarData {
   board_size: number;
   early_size: number;
   live_size: number;
+  excluded_size: number;
   rows: RadarRow[];
   live: LiveRow[];
+  excluded: ExcludedRow[];
 }
 
 /** The headline figures: how many watchlist slugs, how many rows, how many live protocols. */
@@ -427,12 +445,11 @@ function weeklyRotation(p: SnapshotProtocol, chain: string): string {
   return `week one deposit on ${chain}, week two swap a small amount, week three use a second feature of the app, week four vote if a proposal is open`;
 }
 
-/** The live-token protocols, by market cap, for the dashboard's Live token view. */
+/** The live-token protocols, all of them, by market cap, for the dashboard's Live token view. */
 export function liveRows(snapshot: Snapshot): LiveRow[] {
   return snapshot.protocols
-    .filter((p) => !isPreToken(p) && p.category !== 'CEX')
+    .filter((p) => !isPreToken(p))
     .sort((a, b) => (b.mcap_usd ?? 0) - (a.mcap_usd ?? 0) || b.tvl_usd - a.tvl_usd)
-    .slice(0, LIVE_ROWS)
     .map((p) => ({
       slug: p.slug,
       name: p.name,
@@ -441,6 +458,20 @@ export function liveRows(snapshot: Snapshot): LiveRow[] {
       tvl_usd: p.tvl_usd,
       mcap_usd: p.mcap_usd,
       change_7d: p.change_7d,
+    }));
+}
+
+/** The pre-token protocols the board does not rank, with the reason each one is left out. */
+export function excludedRows(snapshot: Snapshot): ExcludedRow[] {
+  return snapshot.protocols
+    .filter((p) => isPreToken(p) && !isRankable(p))
+    .sort((a, b) => b.tvl_usd - a.tvl_usd || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0))
+    .map((p) => ({
+      slug: p.slug,
+      name: p.name,
+      category: p.category,
+      tvl_usd: p.tvl_usd,
+      reason: p.category === 'CEX' ? 'exchange' : 'versioned pool',
     }));
 }
 
@@ -469,6 +500,7 @@ export function radarRow(row: BoardRow): RadarRow {
 export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): { board: BoardRow[]; radar: RadarData } {
   const board = buildBoard(snapshot, model);
   const live = liveRows(snapshot);
+  const excluded = excludedRows(snapshot);
   const early = board.filter((r) => !snapshot.watchlist.includes(r.slug)).length;
   const radar: RadarData = {
     as_of: snapshot.as_of,
@@ -480,8 +512,10 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
     board_size: board.length,
     early_size: early,
     live_size: live.length,
+    excluded_size: excluded.length,
     rows: board.map(radarRow),
     live,
+    excluded,
   };
   return { board, radar };
 }
