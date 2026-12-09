@@ -10,6 +10,8 @@
   var S = { view: 'board', pins: [], model: null, booted: false, paletteOpen: false };
   S.model = {
     base_multiple: DATA.model.base_multiple,
+    tvl_exponent: DATA.model.tvl_exponent,
+    tvl_pivot_usd: DATA.model.tvl_pivot_usd,
     growth_weight: DATA.model.growth_weight,
     negative_growth_weight: DATA.model.negative_growth_weight,
     growth_floor: DATA.model.growth_floor,
@@ -48,7 +50,8 @@
     var mm = m.maturity_floor + (Math.min(Math.max(a, 0), m.maturity_days) / m.maturity_days) * m.maturity_range;
     var chains = row.chains && row.chains.length ? row.chains.length : 1;
     var cm = 1 + Math.min(Math.max(chains - 1, 0), m.chain_max) * m.chain_step;
-    return Math.max(1, Math.round(row.tvl_usd * m.base_multiple * gm * mm * cm));
+    var base = m.base_multiple * m.tvl_pivot_usd * Math.pow(Math.max(row.tvl_usd, 0) / m.tvl_pivot_usd, m.tvl_exponent);
+    return Math.max(1, Math.round(base * gm * mm * cm));
   }
   function rowBySlug(slug) {
     for (var i = 0; i < DATA.rows.length; i++) if (DATA.rows[i].slug === slug) return DATA.rows[i];
@@ -180,7 +183,7 @@
     var body = el('tbody');
     var table = el('div', { class: 'panel' }, el('div', { class: 'table-wrap' },
       el('table', null,
-        el('caption', { class: 'sub', text: 'Top 10 under the tweaked constants, against the board the radar-5 constants produce.' }),
+        el('caption', { class: 'sub', text: 'Top 10 under the tweaked constants, against the board the radar-6 constants produce.' }),
         el('thead', null, el('tr', null,
           el('th', { scope: 'col', text: 'New rank' }),
           el('th', { scope: 'col', text: 'Protocol' }),
@@ -190,7 +193,7 @@
         body)));
     function refresh() {
       var sm = S.model;
-      formula.textContent = 'implied = round( tvl_usd x ' + sm.base_multiple + ' x (1 + clamp(change_7d, ' + sm.growth_floor + ', ' + sm.growth_cap + ') / 100 x ' + sm.growth_weight + ' up, ' + sm.negative_growth_weight + ' down) x (' + sm.maturity_floor + ' + min(age_days, ' + sm.maturity_days + ') / ' + sm.maturity_days + ' x ' + sm.maturity_range + ') x (1 + min(chains - 1, ' + sm.chain_max + ') x ' + sm.chain_step + ') )';
+      formula.textContent = 'implied = round( ' + sm.base_multiple + ' x ' + sm.tvl_pivot_usd.toLocaleString('en-US') + ' x (tvl_usd / ' + sm.tvl_pivot_usd.toLocaleString('en-US') + ') ^ ' + sm.tvl_exponent + ' x (1 + clamp(change_7d, ' + sm.growth_floor + ', ' + sm.growth_cap + ') / 100 x ' + sm.growth_weight + ' up, ' + sm.negative_growth_weight + ' down) x (' + sm.maturity_floor + ' + min(age_days, ' + sm.maturity_days + ') / ' + sm.maturity_days + ' x ' + sm.maturity_range + ') x (1 + min(chains - 1, ' + sm.chain_max + ') x ' + sm.chain_step + ') )';
       body.textContent = '';
       sandboxTop10().forEach(function (s, i) {
         body.appendChild(el('tr', null,
@@ -204,18 +207,19 @@
     S.refreshSandbox = refresh;
     var section = el('section', { class: 'panel sandbox' },
       el('h2', { text: 'Model sandbox' }),
-      el('p', { class: 'sub', text: 'What if the constants were different? Move a slider and the top 10 recomputes live from the snapshot figures. The board itself always uses the radar-5 constants; this is a what-if, not a second board.' }),
+      el('p', { class: 'sub', text: 'What if the constants were different? Move a slider and the top 10 recomputes live from the snapshot figures. The board itself always uses the radar-6 constants; this is a what-if, not a second board.' }),
       formula,
       el('div', { class: 'sliders' },
         sliderRow('Base multiple (TVL x)', 'base_multiple', 0.1, 0.5, 0.05, function (v) { return v.toFixed(2); }),
+        sliderRow('TVL exponent (size curve)', 'tvl_exponent', 0.5, 1, 0.05, function (v) { return v.toFixed(2); }),
         sliderRow('Growth weight, rising TVL', 'growth_weight', 0, 1, 0.05, function (v) { return v.toFixed(2); }),
         sliderRow('Growth weight, falling TVL', 'negative_growth_weight', 0, 1.5, 0.05, function (v) { return v.toFixed(2); }),
         sliderRow('Chain step per extra chain', 'chain_step', 0, 0.1, 0.01, function (v) { return v.toFixed(2); }),
         sliderRow('Maturity floor (young protocol)', 'maturity_floor', 0, 0.6, 0.05, function (v) { return v.toFixed(2); }),
         sliderRow('Maturity range (old minus young)', 'maturity_range', 0, 1, 0.05, function (v) { return v.toFixed(2); })),
-      el('p', null, el('button', { class: 'button', type: 'button', text: 'Reset to radar-5 constants',
+      el('p', null, el('button', { class: 'button', type: 'button', text: 'Reset to radar-6 constants',
         onclick: function () {
-          S.model = { base_multiple: m.base_multiple, growth_weight: m.growth_weight, negative_growth_weight: m.negative_growth_weight, growth_floor: m.growth_floor, growth_cap: m.growth_cap, maturity_floor: m.maturity_floor, maturity_range: m.maturity_range, maturity_days: m.maturity_days, unknown_age_days: m.unknown_age_days, chain_step: m.chain_step, chain_max: m.chain_max };
+          S.model = { base_multiple: m.base_multiple, tvl_exponent: m.tvl_exponent, tvl_pivot_usd: m.tvl_pivot_usd, growth_weight: m.growth_weight, negative_growth_weight: m.negative_growth_weight, growth_floor: m.growth_floor, growth_cap: m.growth_cap, maturity_floor: m.maturity_floor, maturity_range: m.maturity_range, maturity_days: m.maturity_days, unknown_age_days: m.unknown_age_days, chain_step: m.chain_step, chain_max: m.chain_max };
           var section2 = sandboxSection();
           section.replaceWith(section2);
           S.refreshSandbox();
