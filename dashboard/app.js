@@ -36,7 +36,8 @@
     var maturity = model.maturity_floor + (Math.min(Math.max(age, 0), model.maturity_days) / model.maturity_days) * model.maturity_range;
     var chains = row.chains && row.chains.length ? row.chains.length : 1;
     var chainMult = 1 + Math.min(Math.max(chains - 1, 0), model.chain_max) * model.chain_step;
-    return Math.max(1, Math.round(row.tvl_usd * model.base_multiple * growthMult * maturity * chainMult));
+    var base = model.base_multiple * model.tvl_pivot_usd * Math.pow(Math.max(row.tvl_usd, 0) / model.tvl_pivot_usd, model.tvl_exponent);
+    return Math.max(1, Math.round(base * growthMult * maturity * chainMult));
   }
 
   function el(tag, attrs) {
@@ -333,9 +334,9 @@
       el('h2', { text: 'How implied value is computed' }),
       el('p', { class: 'sub', text: 'Every row is scored by one function of the snapshot figures. No protocol name is special-cased, and no row is hand-picked.' }),
       el('div', { class: 'formula' },
-        'implied = round( tvl_usd x ' + m.base_multiple + ' x (1 + clamp(change_7d, ' + m.growth_floor + ', ' + m.growth_cap + ') / 100 x ' + m.growth_weight + ' up, ' + m.negative_growth_weight + ' down) x (' + m.maturity_floor + ' + min(age_days, ' + m.maturity_days + ') / ' + m.maturity_days + ' x ' + m.maturity_range + ') x (1 + min(chains - 1, ' + m.chain_max + ') x ' + m.chain_step + ') )'
+        'implied = round( ' + m.base_multiple + ' x ' + m.tvl_pivot_usd.toLocaleString('en-US') + ' x (tvl_usd / ' + m.tvl_pivot_usd.toLocaleString('en-US') + ') ^ ' + m.tvl_exponent + ' x (1 + clamp(change_7d, ' + m.growth_floor + ', ' + m.growth_cap + ') / 100 x ' + m.growth_weight + ' up, ' + m.negative_growth_weight + ' down) x (' + m.maturity_floor + ' + min(age_days, ' + m.maturity_days + ') / ' + m.maturity_days + ' x ' + m.maturity_range + ') x (1 + min(chains - 1, ' + m.chain_max + ') x ' + m.chain_step + ') )'
       ),
-      el('p', { class: 'sub', text: 'TVL, seven-day growth and chain count come from the snapshot. Age is the time since the protocol was first listed, the best record of how long it has run with no token; an unlisted age uses ' + m.unknown_age_days + ' days. Falling TVL is weighted harder than rising TVL, because capital leaving says more about a launch than capital arriving. The early radar is every pre-token protocol below the watchlist floor, by TVL, and the live-token protocols are set aside with their market caps shown.' })
+      el('p', { class: 'sub', text: 'TVL enters sub-linearly: a token\'s market value grows slower than the TVL it sits on, so the first $10,000,000 of TVL counts at full weight and each further dollar counts less. Seven-day growth and chain count come from the snapshot. Age is the time since the protocol was first listed, the best record of how long it has run with no token; an unlisted age uses ' + m.unknown_age_days + ' days. Falling TVL is weighted harder than rising TVL, because capital leaving says more about a launch than capital arriving. The early radar is every pre-token protocol below the watchlist floor, by TVL, and the live-token protocols are set aside with their market caps shown.' })
     );
   }
 
