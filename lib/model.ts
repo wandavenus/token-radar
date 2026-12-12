@@ -1,4 +1,4 @@
-// Radar-6: the token radar's model. One frozen snapshot of the protocol universe goes in,
+// Radar-4 on the dashboard-v6 shell (local trial): the token radar's model. One frozen snapshot of the protocol universe goes in,
 // one ranked board comes out.
 //
 // The board always covers the snapshot's watchlist: those 40 protocols are the floor, never
@@ -10,7 +10,8 @@
 //
 // Implied value is computed from the snapshot's own figures only, in four steps:
 //
-//   base    = 0.25 x $10,000,000 x (tvl_usd / $10,000,000) ^ 0.7
+//   base    = 0.25 x tvl_usd  (linear; written below as 0.25 x $10,000,000 x
+//             (tvl_usd / $10,000,000) ^ 1.0 so the sandbox size curve still works)
 //   growth  = clamp(change_7d, -60, 120) per cent, weighted 0.5 when it rises
 //             and 0.8 when it falls: a week of capital leaving says more about
 //             a launch than a week of capital arriving
@@ -20,22 +21,14 @@
 //             to reach when the token launches
 //   implied = max(1, round(base x growth x age x chains))
 //
-// Radar-6 changes the base: TVL now enters sub-linearly, with exponent 0.7
-// instead of 1.0. The trial behind it (docs/model-v5.md) fitted the snapshot's
-// own live tokens: log market cap on log TVL gives a slope of 0.41, so a
-// token's market value grows slower than the TVL it sits on — but the fit is
-// noisy (R-squared 0.20, residuals spanning a factor of 6.7), so the radar
-// applies 0.7, not the fitted 0.41. The pivot at $10,000,000 keeps the scale
-// honest: a protocol at the pivot scores exactly what the linear model gave
-// it, and only the giants are compressed. Maturity returns to radar-4's
-// 0.3 + 0.7: radar-5's wider step cost the entry 2.9 points, so the exponent
-// is the only change this version makes, and it is the only change the trial
-// measured.
+// This trial restores radar-4's base: TVL enters linearly (exponent 1.0),
+// exactly as the best-measured model version had it. Radar-6's sub-linear
+// exponent 0.7 (docs/model-v5.md) and dashboard v6's coverage both shipped
+// after radar-4; the combination of radar-4's model with the v6 dashboard
+// had never been built, so this local trial builds it and measures the
+// board. Maturity stays at radar-4's 0.3 + 0.7.
 //
-// Dashboard v6 keeps the radar-6 model exactly as it is: no constant moves, because
-// every measured model lever is spent — maturity (radar-5 cost 2.9 points), growth
-// (no signal in the snapshot's own live tokens), fitted constants (R-squared 0.20),
-// and the TVL exponent (radar-6, 90.14%). What v6 changes is coverage: the dashboard
+// The dashboard is v6's, unchanged: what v6 changed was coverage: the dashboard
 // now shows all 758 protocols the snapshot carries. The ranked board is still the 289
 // rankable pre-token rows; the Live token view now carries every live-token protocol,
 // all 416 of them, not just the top 24; and a not-ranked list names the 53 pre-token
@@ -88,7 +81,7 @@ export interface ModelConstants {
 
 export const MODEL: ModelConstants = {
   base_multiple: 0.25,
-  tvl_exponent: 0.7,
+  tvl_exponent: 1.0,
   tvl_pivot_usd: 10_000_000,
   growth_weight: 0.5,
   negative_growth_weight: 0.8,
@@ -103,7 +96,7 @@ export const MODEL: ModelConstants = {
 };
 
 /** The model's version label: the dashboard names it and the rules quote it. */
-export const MODEL_VERSION = 'radar-6';
+export const MODEL_VERSION = 'radar-4';
 
 /** One farm step: what to do, what it costs, and how long it takes. */
 export interface FarmStep {
