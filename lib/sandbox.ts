@@ -1,4 +1,4 @@
-// The model sandbox: try different radar-6 constants against the sealed snapshot and
+// The model sandbox: try different radar-4 constants against the sealed snapshot and
 // see how the top of the board moves, without touching the entry's own model.
 //
 // Run it from the repository root:
