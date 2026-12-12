@@ -183,7 +183,7 @@
     var body = el('tbody');
     var table = el('div', { class: 'panel' }, el('div', { class: 'table-wrap' },
       el('table', null,
-        el('caption', { class: 'sub', text: 'Top 10 under the tweaked constants, against the board the radar-6 constants produce.' }),
+        el('caption', { class: 'sub', text: 'Top 10 under the tweaked constants, against the board the radar-4 constants produce.' }),
         el('thead', null, el('tr', null,
           el('th', { scope: 'col', text: 'New rank' }),
           el('th', { scope: 'col', text: 'Protocol' }),
@@ -207,7 +207,7 @@
     S.refreshSandbox = refresh;
     var section = el('section', { class: 'panel sandbox' },
       el('h2', { text: 'Model sandbox' }),
-      el('p', { class: 'sub', text: 'What if the constants were different? Move a slider and the top 10 recomputes live from the snapshot figures. The board itself always uses the radar-6 constants; this is a what-if, not a second board.' }),
+      el('p', { class: 'sub', text: 'What if the constants were different? Move a slider and the top 10 recomputes live from the snapshot figures. The board itself always uses the radar-4 constants; this is a what-if, not a second board.' }),
       formula,
       el('div', { class: 'sliders' },
         sliderRow('Base multiple (TVL x)', 'base_multiple', 0.1, 0.5, 0.05, function (v) { return v.toFixed(2); }),
@@ -217,7 +217,7 @@
         sliderRow('Chain step per extra chain', 'chain_step', 0, 0.1, 0.01, function (v) { return v.toFixed(2); }),
         sliderRow('Maturity floor (young protocol)', 'maturity_floor', 0, 0.6, 0.05, function (v) { return v.toFixed(2); }),
         sliderRow('Maturity range (old minus young)', 'maturity_range', 0, 1, 0.05, function (v) { return v.toFixed(2); })),
-      el('p', null, el('button', { class: 'button', type: 'button', text: 'Reset to radar-6 constants',
+      el('p', null, el('button', { class: 'button', type: 'button', text: 'Reset to radar-4 constants',
         onclick: function () {
           S.model = { base_multiple: m.base_multiple, tvl_exponent: m.tvl_exponent, tvl_pivot_usd: m.tvl_pivot_usd, growth_weight: m.growth_weight, negative_growth_weight: m.negative_growth_weight, growth_floor: m.growth_floor, growth_cap: m.growth_cap, maturity_floor: m.maturity_floor, maturity_range: m.maturity_range, maturity_days: m.maturity_days, unknown_age_days: m.unknown_age_days, chain_step: m.chain_step, chain_max: m.chain_max };
           var section2 = sandboxSection();
