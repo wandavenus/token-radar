@@ -6,12 +6,12 @@
 
 Token Radar: a dashboard that ranks pre-token protocols by implied value, so a reader can see which token launch to farm next and exactly how to farm it.
 
-It reads a frozen DefiLlama snapshot (`input/snapshot.json`, 758 protocols, 40 on the watchlist), scores every pre-token protocol with the radar-6 model, and writes a ranked board to `/output/board.json` plus a static dashboard and four screenshots.
+It reads a frozen DefiLlama snapshot (`input/snapshot.json`, 758 protocols, 40 on the watchlist), scores every pre-token protocol with the radar-4 model (local trial on the dashboard-v6 shell), and writes a ranked board to `/output/board.json` plus a static dashboard and four screenshots.
 
-## The model (radar-6)
+## The model (radar-4, trial)
 
 ```
-implied = round( 0.25 x 10,000,000 x (tvl_usd / 10,000,000) ^ 0.7
+implied = round( 0.25 x tvl_usd
   x (1 + clamp(change_7d, -60, 120) / 100 x 0.5 up, 0.8 down)
   x (0.3 + min(age_days, 1095) / 1095 x 0.7)
   x (1 + min(chains - 1, 4) x 0.05) )
@@ -102,7 +102,7 @@ The full account is in `docs/model-v5.md`.
 - **A TVL exponent slider in the sandbox.** The Model sandbox now
   carries seven sliders, so a reader can run the size curve back to
   linear (1.0) and watch the board move back toward TVL order. The
-  board itself always uses the radar-6 constants.
+  board itself always uses the radar-4 constants.
 
 ## Dashboard v6: what changed since radar-6
 
@@ -152,7 +152,7 @@ Requires Node.js 22.18 or later, standard library only. It writes `board.json`, 
 ## Source
 
 - `main.ts` — entrypoint: reads the snapshot, writes the board, dashboard, screenshots and dossier.
-- `lib/model.ts` — the radar-6 model, farm plans and board builder.
+- `lib/model.ts` — the radar-4 model, farm plans and board builder.
 - `lib/sandbox.ts` — the command-line model sandbox: trial constants against the snapshot.
 - `dashboard/` — the static page (no network, no framework).
 - `dashboard/v2.js` — pins, compare, CSV export, command palette, and the Model sandbox UI.
